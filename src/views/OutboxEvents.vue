@@ -31,9 +31,10 @@ const events = ref<OutboxEvent[]>([]);
 const router = useRouter();
 
 async function load() {
-  const res = await api.get<OutboxEvent[]>("/outbox-events");
-  events.value = res.data;
+  const res = await api.get<{ items: OutboxEvent[] }>("/outbox-events");
+  events.value = res.data.items;
 }
+
 onMounted(load);
 
 function goAdd() {

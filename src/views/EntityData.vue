@@ -45,6 +45,21 @@
               </tbody>
             </table>
           </div>
+
+          <!-- Pagination -->
+          <div class="d-flex justify-content-between align-items-center mt-3">
+            <div class="text-muted small">
+              Page {{ page }} of {{ totalPages }} ({{ total }} total)
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-outline-light btn-sm" :disabled="page === 1" @click="prevPage">
+                ‹ Prev
+              </button>
+              <button class="btn btn-outline-light btn-sm" :disabled="page === totalPages" @click="nextPage">
+                Next ›
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -52,24 +67,50 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, onMounted, computed } from "vue";
 import api from "../api/api";
 
 const tables = ref<string[]>([]);
 const selectedTable = ref<string | null>(null);
 const rows = ref<Record<string, any>[]>([]);
 const columns = ref<string[]>([]);
+const total = ref(0);
+const page = ref(1);
+const size = ref(25);
+
+const totalPages = computed(() => Math.ceil(total.value / size.value));
 
 async function loadTables() {
   const res = await api.get<string[]>("/user-entities/data/tables");
   tables.value = res.data;
 }
 
-async function selectTable(table: string) {
-  selectedTable.value = table;
-  const res = await api.get(`/user-entities/data/${table}`);
-  rows.value = res.data;
+async function loadTableData() {
+  if (!selectedTable.value) return;
+  const res = await api.get(`/user-entities/data/${selectedTable.value}?page=${page.value}&size=${size.value}`);
+  rows.value = res.data.data;
+  total.value = res.data.total;
   columns.value = rows.value.length ? Object.keys(rows.value[0]) : [];
+}
+
+function selectTable(table: string) {
+  selectedTable.value = table;
+  page.value = 1;
+  loadTableData();
+}
+
+function nextPage() {
+  if (page.value < totalPages.value) {
+    page.value++;
+    loadTableData();
+  }
+}
+
+function prevPage() {
+  if (page.value > 1) {
+    page.value--;
+    loadTableData();
+  }
 }
 
 onMounted(loadTables);

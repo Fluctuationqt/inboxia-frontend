@@ -4,9 +4,13 @@
       title="User Entities"
       :data="entities"
       :columns="['id', 'name', 'isSynced']"
+      :page="page"
+      :page-size="size"
+      :total="total"
       @add="goAdd"
       @edit="goEdit"
       @delete="deleteEntity"
+      @page-change="changePage"
     />
   </div>
 </template>
@@ -25,14 +29,35 @@ interface UserEntity {
 }
 
 const entities = ref<UserEntity[]>([]);
+const total = ref(0);
+const page = ref(1);
+const size = ref(10);
+
 const router = useRouter();
 
+/**
+ * Loads a specific page of entities.
+ */
 async function load() {
-  const res = await api.get<UserEntity[]>("/user-entities");
-  entities.value = res.data;
+  try {
+    const res = await api.get("/user-entities", {
+      params: { page: page.value, size: size.value }
+    });
+
+    // Our backend returns a PaginatedResponse
+    entities.value = res.data.items;
+    total.value = res.data.total;
+  } catch (err) {
+    console.error("Failed to load user entities", err);
+  }
 }
 
 onMounted(load);
+
+function changePage(newPage: number) {
+  page.value = newPage;
+  load();
+}
 
 function goAdd() {
   router.push("/entities/new");
